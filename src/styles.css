@@ -5122,3 +5122,20 @@ html[data-theme="dark"] .scroll-to-top {
     height: 42px;
   }
 }
+
+
+
+
+
+
+
+
+
+
+
+
+.advisor-link-disabled {
+  pointer-events: none;
+  opacity: 0.55;
+  cursor: default;
+}
