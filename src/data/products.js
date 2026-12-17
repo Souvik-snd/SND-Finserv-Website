@@ -1,0 +1,158 @@
+export const products = [
+  {
+    slug: "personal-loan",
+    name: "Personal Loan",
+    shortName: "Personal Loan",
+    amount: "₹50,000 – ₹25 Lakh",
+    roi: "9% – 19% p.a.",
+    tagline: "Quick funds for life's moments",
+    description:
+      "Get quick access to unsecured personal loan solutions for medical emergencies, education, travel, weddings, home renovation, or other personal financial needs. Available for eligible salaried and self-employed individuals.",
+    features: [
+      "No collateral required",
+      "Quick approval process",
+      "Flexible repayment tenure",
+      "Minimal documentation",
+      "Competitive interest rates",
+    ],
+    eligibility: [
+      "Salaried or self-employed individuals",
+      "Age: 21–60 years",
+      "Minimum monthly income as per lender criteria",
+      "Good credit history",
+    ],
+    documents: [
+      "Identity proof (PAN, Aadhaar)",
+      "Address proof",
+      "Income proof (salary slips / ITR)",
+      "Bank statements (last 6 months)",
+    ],
+    uses: [
+      "Medical emergencies",
+      "Education expenses",
+      "Travel & vacations",
+      "Wedding celebrations",
+      "Home renovation",
+    ],
+    gradient: "from-blue-500 to-blue-700",
+    roiNote:
+      "Final interest rate is subject to the applicant's credit profile, income, eligibility, and the lending institution's policy.",
+  },
+  {
+    slug: "home-loan",
+    name: "Home Loan",
+    shortName: "Home Loan",
+    amount: "₹10 Lakh – ₹25 Crore",
+    roi: "7.10% – 9.50% p.a.",
+    tagline: "Your dream home, within reach",
+    description:
+      "Achieve your dream of homeownership with customized home loan solutions for property purchase, construction, renovation, or extension. We help you connect with trusted lending partners offering competitive financing options.",
+    features: [
+      "High loan amount up to ₹25 Crore",
+      "Long repayment tenure up to 30 years",
+      "Competitive interest rates",
+      "Option for pre-approved offers",
+      "Tax benefits under Section 80C & 24(b)",
+    ],
+    eligibility: [
+      "Salaried or self-employed individuals",
+      "Age: 21–65 years",
+      "Stable income source",
+      "Good credit score",
+    ],
+    documents: [
+      "Identity & address proof",
+      "Income proof (salary slips / ITR)",
+      "Bank statements (last 6 months)",
+      "Property documents",
+    ],
+    uses: [
+      "Property purchase",
+      "Home construction",
+      "Home renovation",
+      "Home extension",
+      "Plot + construction",
+    ],
+    gradient: "from-emerald-500 to-emerald-700",
+    roiNote:
+      "Interest rates vary based on property verification, applicant eligibility, and the lending institution's policies.",
+  },
+  {
+    slug: "lap",
+    name: "Loan Against Property (LAP)",
+    shortName: "LAP",
+    amount: "₹10 Lakh – ₹50 Crore",
+    roi: "8.50% – 14% p.a.",
+    tagline: "Unlock your property's value",
+    description:
+      "Leverage the value of your residential, commercial, or industrial property to access high-value funding for business expansion, working capital, debt consolidation, or personal financial requirements. Loan eligibility and sanctioned amounts are subject to lender evaluation.",
+    features: [
+      "High-value funding up to ₹50 Crore",
+      "Lower interest rates than unsecured loans",
+      "Longer repayment tenure",
+      "Residential, commercial & industrial property accepted",
+      "Flexible end-use of funds",
+    ],
+    eligibility: [
+      "Property owners (individuals or businesses)",
+      "Age: 21–65 years",
+      "Clear property title",
+      "Stable income / business cash flow",
+    ],
+    documents: [
+      "Identity & address proof",
+      "Income proof (ITR / financials)",
+      "Property documents (title deed, tax receipts)",
+      "Bank statements (last 12 months)",
+    ],
+    uses: [
+      "Business expansion",
+      "Working capital",
+      "Debt consolidation",
+      "Personal financial requirements",
+      "Equipment purchase",
+    ],
+    gradient: "from-amber-500 to-amber-700",
+    roiNote:
+      "Final interest rate is determined after property valuation, income assessment, eligibility, and lender approval.",
+  },
+  {
+    slug: "business-loan",
+    name: "Unsecured Business Loan",
+    shortName: "Business Loan",
+    amount: "₹50,000 – ₹1 Crore",
+    roi: "11% – 24% p.a.",
+    tagline: "Fuel your business growth",
+    description:
+      "Flexible business financing solutions designed for startups, MSMEs, proprietorships, partnerships, LLPs, and private limited companies to support expansion, working capital, equipment purchases, inventory, and day-to-day operational requirements.",
+    features: [
+      "No collateral required",
+      "Loan amount up to ₹1 Crore",
+      "Quick disbursal",
+      "Flexible repayment options",
+      "Suitable for all business types",
+    ],
+    eligibility: [
+      "Startups, MSMEs, proprietorships, partnerships, LLPs, Pvt Ltd",
+      "Minimum business vintage (as per lender)",
+      "Stable business cash flow",
+      "Good credit profile",
+    ],
+    documents: [
+      "Business registration proof",
+      "Identity & address proof of owners",
+      "Financial statements / ITR",
+      "Bank statements (last 12 months)",
+    ],
+    uses: [
+      "Business expansion",
+      "Working capital",
+      "Equipment purchase",
+      "Inventory stocking",
+      "Day-to-day operations",
+    ],
+    gradient: "from-violet-500 to-violet-700",
+    roiNote:
+      "Final interest rate depends on the business profile, financial documents, turnover, credit assessment, and lender approval.",
+  },
+];
