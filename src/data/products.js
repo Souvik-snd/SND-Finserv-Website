@@ -3,8 +3,8 @@ export const products = [
     slug: "personal-loan",
     name: "Personal Loan",
     shortName: "Personal Loan",
-    amount: "₹50,000 – ₹25 Lakh",
-    roi: "9% – 19% p.a.",
+    amount: "₹50,000 – ₹50 Lakh",
+    roi: "11% – 26% p.a.",
     tagline: "Quick funds for life's moments",
     description:
       "Get quick access to unsecured personal loan solutions for medical emergencies, education, travel, weddings, home renovation, or other personal financial needs. Available for eligible salaried and self-employed individuals.",
@@ -42,8 +42,8 @@ export const products = [
     slug: "home-loan",
     name: "Home Loan",
     shortName: "Home Loan",
-    amount: "₹10 Lakh – ₹25 Crore",
-    roi: "7.10% – 9.50% p.a.",
+    amount: "₹5 Lakh – ₹25 Crore",
+    roi: "7.75% – 13.00% p.a.",
     tagline: "Your dream home, within reach",
     description:
       "Achieve your dream of homeownership with customized home loan solutions for property purchase, construction, renovation, or extension. We help you connect with trusted lending partners offering competitive financing options.",
@@ -81,8 +81,8 @@ export const products = [
     slug: "lap",
     name: "Loan Against Property (LAP)",
     shortName: "LAP",
-    amount: "₹10 Lakh – ₹50 Crore",
-    roi: "8.50% – 14% p.a.",
+    amount: "₹5 Lakh – ₹50 Crore",
+    roi: "9% – 14% p.a.",
     tagline: "Unlock your property's value",
     description:
       "Leverage the value of your residential, commercial, or industrial property to access high-value funding for business expansion, working capital, debt consolidation, or personal financial requirements. Loan eligibility and sanctioned amounts are subject to lender evaluation.",
@@ -120,8 +120,8 @@ export const products = [
     slug: "business-loan",
     name: "Unsecured Business Loan",
     shortName: "Business Loan",
-    amount: "₹50,000 – ₹1 Crore",
-    roi: "11% – 24% p.a.",
+    amount: "1 Lakh – ₹1 Crore",
+    roi: "14% – 26% p.a.",
     tagline: "Fuel your business growth",
     description:
       "Flexible business financing solutions designed for startups, MSMEs, proprietorships, partnerships, LLPs, and private limited companies to support expansion, working capital, equipment purchases, inventory, and day-to-day operational requirements.",
