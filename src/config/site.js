@@ -11,9 +11,8 @@ export const site = {
   ],
   mapUrl:[
 
-"https://www.google.com/maps/dir/?api=1&destination=22.6887633623188, 88.37809371154144",
-
-    "https://www.google.com/maps/dir/?api=1&destination=22.572644568189304, 88.43661132341309"
+"https://www.google.com/maps/search/?api=1&query=Om+Chaching+Center%2C+Mahesh+Banerjee+Road%2C+Agarpara%2C+Panihati%2C+West+Bengal+700109",   
+ "https://www.google.com/maps/dir/?api=1&destination=22.572644568189304%2C88.43661132341309"
   ],
 
   parent: "SND Credassure Pvt Ltd",
