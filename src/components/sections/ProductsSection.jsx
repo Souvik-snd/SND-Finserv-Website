@@ -66,7 +66,8 @@ export default function ProductsSection() {
                   <Link to={`/loans/${p.slug}`} className="text-link">
                     Explore solution <ArrowUpRight size={16} />
                   </Link>
-                  <ApplyButton href={applicationLinks[p.slug]} label="Apply" />
+                  <ApplyButton   slug={p.slug}
+ label="Apply" />
                 </div>
               </article>
             );

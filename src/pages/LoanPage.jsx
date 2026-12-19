@@ -13,7 +13,9 @@ import { products } from "../data/products";
 import { applicationLinks } from "../config/site";
 export default function LoanPage() {
   const { slug } = useParams();
+  console.log("LoanPage slug:", slug); // Debugging line to check the slug value
   const p = products.find((x) => x.slug === slug);
+  
   if (!p) return <Navigate to="/" replace />;
   const groups = [
     ["Key features", p.features, ShieldCheck],
@@ -81,9 +83,9 @@ export default function LoanPage() {
               guide you through the process.
             </p>
             <ApplyButton
-              href={applicationLinks[p.slug]}
-              className="apply-full"
-            />
+  slug={p.slug}
+  className="apply-full"
+/>
             <div className="loan-apply-divider" />
             <b>Explore other solutions</b>
             <div className="other-loans">

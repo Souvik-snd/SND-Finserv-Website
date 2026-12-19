@@ -1,9 +1,38 @@
 
 import { useEffect } from "react";
 import { createPortal } from "react-dom";
-import { Bell, X, Megaphone, Moon, Smartphone, Cookie } from "lucide-react";
+import { Bell, X, Megaphone, Moon, Smartphone, Cookie,FileText,Clock3 ,FileCheck2 ,ShieldCheck  } from "lucide-react";
+
 
 const notifications = [
+  {
+    icon: FileText,
+    title: "Personal Loan Application Submitted",
+    description:
+      "Your demo Personal Loan application SND-DEMO-001 has been successfully submitted. Track your application progress from your customer dashboard.",
+    time: "18 Dec 2026",
+  },
+  {
+    icon: Clock3,
+    title: "Application Under Review",
+    description:
+      "Your demo loan application is currently under review. Further updates will be displayed in your account dashboard.",
+    time: "18 Dec 2026",
+  },
+  {
+    icon: FileCheck2,
+    title: "Document Verification Update",
+    description:
+      "Your sample PAN Card and Aadhaar Card documents have been marked as verified. Your income proof is still pending.",
+    time: "18 Dec 2026",
+  },
+  {
+    icon: ShieldCheck,
+    title: "Customer Account Dashboard",
+    description:
+      "Your new customer dashboard is ready! Explore application progress, document status, account details and recent activities.",
+    time: "New feature",
+  },
   {
     icon: Megaphone,
     title: "A New Website Experience",
@@ -15,7 +44,7 @@ const notifications = [
     icon: Bell,
     title: "Explore Our Loan Products",
     description:
-      "Dedicated pages are now available to help you understand our different loan offerings.",
+      "Dedicated pages are now available to help you understand our Personal Loan, Home Loan, Loan Against Property and Business Loan offerings.",
     time: "Recently updated",
   },
   {
@@ -47,6 +76,7 @@ const notifications = [
     time: "Coming soon",
   },
 ];
+
 
 export default function NotificationModal({ isOpen, onClose }) {
   useEffect(() => {
