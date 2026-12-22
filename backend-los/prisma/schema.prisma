@@ -1,0 +1,222 @@
+generator client {
+  provider = "prisma-client-js"
+}
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role { BORROWER DSA OPS SUPER_ADMIN }
+enum ProductCode { PL UBL LAP }
+enum ApplicationStatus { DRAFT LINK_SENT CONSENTED ENRICHED MATCHED SELECTED SUBMITTED DISBURSED REJECTED EXPIRED }
+enum ConsentPurpose { BUREAU_SOFT_PULL ACCOUNT_AGGREGATOR GST ITR KYC LENDER_SHARING COMMUNICATION }
+enum IntegrationMode { DIRECT_API PORTAL_RPA MANUAL_SFTP }
+enum OfferType { FIRM_API_OFFER INDICATIVE_BRE_MATCH }
+enum OfferStatus { QUEUED IN_PROGRESS OFFER_GENERATED REJECTED FAILED SELECTED_BY_USER EXPIRED }
+enum DocketStatus { PENDING GENERATED DELIVERED FAILED }
+
+model User {
+  id           String            @id @default(uuid()) @db.Uuid
+  role         Role              @default(BORROWER)
+  mobile       String            @unique @db.VarChar(15)
+  email        String?           @unique
+  fullName     String
+  passwordHash String?
+  isActive     Boolean           @default(true)
+  createdAt    DateTime          @default(now())
+  profile      BorrowerProfile?  @relation("Borrower")
+  sourced      LoanApplication[] @relation("Dsa")
+  consents     ConsentLog[]
+}
+
+model BorrowerProfile {
+  id               String            @id @default(uuid()) @db.Uuid
+  userId           String            @unique @db.Uuid
+  user             User              @relation("Borrower", fields: [userId], references: [id])
+  panHash          String?           @unique
+  panEncrypted     String?
+  dateOfBirth      DateTime?         @db.Date
+  pincode          String?           @db.VarChar(6)
+  cibilScore       Int?
+  monthlyNetIncome Decimal?          @db.Decimal(14, 2)
+  avgBankBalance   Decimal?          @db.Decimal(14, 2)
+  gstin            String?           @db.VarChar(15)
+  gstTurnover12m   Decimal?          @db.Decimal(16, 2)
+  businessVintage  Int? // months
+  foir             Decimal?          @db.Decimal(5, 4)
+  canonical        Json              @default("{}") @db.JsonB
+  schemaVersion    Int               @default(1)
+  updatedAt        DateTime          @updatedAt
+  applications     LoanApplication[]
+
+  @@index([pincode])
+  @@index([cibilScore])
+  @@index([gstin])
+}
+
+model LoanApplication {
+  id              String                   @id @default(uuid()) @db.Uuid
+  profileId       String                   @db.Uuid
+  profile         BorrowerProfile          @relation(fields: [profileId], references: [id])
+  dsaId           String?                  @db.Uuid
+  dsa             User?                    @relation("Dsa", fields: [dsaId], references: [id])
+  product         ProductCode
+  requestedAmount Decimal                  @db.Decimal(14, 2)
+  tenureMonths    Int?
+  propertyValue   Decimal?                 @db.Decimal(16, 2) // LAP
+  status          ApplicationStatus        @default(DRAFT)
+  linkTokenHash   String?                  @unique
+  linkExpiresAt   DateTime?
+  snapshot        Json?                    @db.JsonB // profile as used for matching
+  createdAt       DateTime                 @default(now())
+  updatedAt       DateTime                 @updatedAt
+  consents        ConsentLog[]
+  offers          ApplicationLenderOffer[]
+  dockets         DigitalDocket[]
+
+  @@index([status, product])
+  @@index([dsaId])
+}
+
+// Append-only: a withdrawal sets revokedAt; rows are never deleted.
+model ConsentLog {
+  id             String           @id @default(uuid()) @db.Uuid
+  userId         String           @db.Uuid
+  user           User             @relation(fields: [userId], references: [id])
+  applicationId  String           @db.Uuid
+  application    LoanApplication  @relation(fields: [applicationId], references: [id])
+  purpose        ConsentPurpose
+  consentVersion String
+  consentHash    String // SHA-256 of the exact text shown
+  ipAddress      String           @db.Inet
+  deviceId       String
+  userAgent      String?
+  otpReference   String
+  otpVerifiedAt  DateTime
+  grantedAt      DateTime         @default(now())
+  expiresAt      DateTime?
+  revokedAt      DateTime?
+
+  @@index([applicationId, purpose])
+}
+
+model SiteSettings {
+  key       String   @id
+  value     Json     @db.JsonB
+  updatedAt DateTime @updatedAt
+}
+
+model LoanProductConfig {
+  id          String      @id @default(uuid()) @db.Uuid
+  slug        String      @unique
+  code        ProductCode
+  title       String
+  summary     String
+  description String
+  minAmount   Decimal     @db.Decimal(14, 2)
+  maxAmount   Decimal     @db.Decimal(14, 2)
+  features    Json        @default("[]") @db.JsonB
+  sortOrder   Int         @default(0)
+  isPublished Boolean     @default(false)
+  updatedAt   DateTime    @updatedAt
+}
+
+model HeroBanner {
+  id          String  @id @default(uuid()) @db.Uuid
+  title       String
+  subtitle    String?
+  imageUrl    String
+  ctaLabel    String?
+  ctaHref     String?
+  sortOrder   Int     @default(0)
+  isPublished Boolean @default(false)
+}
+
+model FaqItem {
+  id          String  @id @default(uuid()) @db.Uuid
+  question    String
+  answer      String
+  category    String  @default("general")
+  sortOrder   Int     @default(0)
+  isPublished Boolean @default(false)
+}
+
+model Lender {
+  id              String                   @id @default(uuid()) @db.Uuid
+  code            String                   @unique @db.VarChar(50)
+  displayName     String
+  logoUrl         String?
+  integrationMode IntegrationMode
+  isActive        Boolean                  @default(true)
+  pincodes        LenderPincode[]
+  policies        LenderCreditPolicy[]
+  offers          ApplicationLenderOffer[]
+  dockets         DigitalDocket[]
+}
+
+model LenderPincode {
+  lenderId String      @db.Uuid
+  lender   Lender      @relation(fields: [lenderId], references: [id])
+  product  ProductCode
+  pincode  String      @db.VarChar(6)
+  tier     String?     @db.VarChar(10)
+
+  @@id([lenderId, product, pincode])
+  @@index([pincode, product])
+}
+
+model LenderCreditPolicy {
+  id            String      @id @default(uuid()) @db.Uuid
+  lenderId      String      @db.Uuid
+  lender        Lender      @relation(fields: [lenderId], references: [id])
+  product       ProductCode
+  version       Int
+  rules         Json        @db.JsonB
+  isActive      Boolean     @default(false)
+  effectiveFrom DateTime    @default(now())
+
+  @@unique([lenderId, product, version])
+}
+
+model ApplicationLenderOffer {
+  id               String          @id @default(uuid()) @db.Uuid
+  applicationId    String          @db.Uuid
+  application      LoanApplication @relation(fields: [applicationId], references: [id])
+  lenderId         String          @db.Uuid
+  lender           Lender          @relation(fields: [lenderId], references: [id])
+  offerType        OfferType
+  status           OfferStatus     @default(QUEUED)
+  lenderLeadRef    String?
+  policyVersion    Int?
+  maxAmount        Decimal?        @db.Decimal(14, 2)
+  roiPct           Decimal?        @db.Decimal(5, 2)
+  processingFeePct Decimal?        @db.Decimal(5, 2)
+  tenureMonths     Int[]
+  emiStartingAt    Decimal?        @db.Decimal(14, 2)
+  nextActionUrl    String?
+  requestPayload   Json?           @db.JsonB
+  responsePayload  Json?           @db.JsonB
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+
+  @@unique([applicationId, lenderId])
+  @@index([lenderId, status])
+}
+
+// 3-file docket: CAM PDF, analytics report, mapped JSON/CSV
+model DigitalDocket {
+  id            String          @id @default(uuid()) @db.Uuid
+  applicationId String          @db.Uuid
+  application   LoanApplication @relation(fields: [applicationId], references: [id])
+  lenderId      String          @db.Uuid
+  lender        Lender          @relation(fields: [lenderId], references: [id])
+  camPdfKey     String?
+  analyticsKey  String?
+  mappedDataKey String?
+  checksums     Json?           @db.JsonB
+  status        DocketStatus    @default(PENDING)
+  deliveredAt   DateTime?
+  createdAt     DateTime        @default(now())
+
+  @@index([applicationId, lenderId])
+}

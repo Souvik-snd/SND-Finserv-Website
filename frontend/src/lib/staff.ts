@@ -1,0 +1,15 @@
+const BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
+
+export async function staff<T = any>(path: string, method = "GET", body?: unknown): Promise<T> {
+  const token = sessionStorage.getItem("snd-staff");
+  const res = await fetch(`${BASE}/api/v1/${path}`, {
+    method,
+    headers: { "Content-Type": "application/json", ...(token && { Authorization: `Bearer ${token}` }) },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const data = await res.json().catch(() => ({}));
+  if (res.status === 401) sessionStorage.removeItem("snd-staff");
+  if (!res.ok) throw new Error([data.message ?? `Request failed (${res.status})`].flat().join(", "));
+  return data;
+}
+export const field = "block w-full rounded-lg border border-solid border-line bg-white p-2 text-base text-navy";

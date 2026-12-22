@@ -1,0 +1,23 @@
+﻿# Dependencies
+node_modules/
+.venv/
+venv/
+__pycache__/
+*.pyc
+
+# Environment & Secrets
+.env
+.env.local
+.env.production
+*.pem
+*.key
+
+# Build & Logs
+.next/
+dist/
+build/
+*.log
+
+# OS
+.DS_Store
+Thumbs.db

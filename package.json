@@ -1,0 +1,2 @@
+{"name":"snd-los","private":true,"workspaces":["frontend","backend-los"],"engines":{"node":">=20.6"},
+"scripts":{"infra":"docker compose up -d","dev:web":"npm run dev -w frontend","dev:api":"npm run dev -w backend-los"}}
