@@ -20,7 +20,7 @@ export async function staff<T = any>(path: string, method = "GET", body?: unknow
 }
 export const field = "block w-full rounded-lg border border-solid border-line bg-white p-2 text-base text-navy";
 
-export async function signOut(to: "/admin" | "/dsa/login") {
+export async function signOut(to: "/admin" | "/dsa") {
   await staff("auth/logout", "POST").catch(() => undefined);
   sessionStorage.removeItem("snd-staff");
   // A full load on purpose: it discards every piece of signed-in state.

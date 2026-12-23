@@ -1,7 +1,8 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { field, signOut, staff } from "../../../lib/staff";
+import SndTabNav from "../../../components/SndTabNav";
+import { field, staff } from "../../../lib/staff";
 
 const KEYS = ["fullName", "mobile", "pan", "pincode", "product", "amount"];
 const send = (row: Record<string, string>) =>
@@ -14,6 +15,7 @@ export default function Dashboard() {
   const router = useRouter();
   const [rows, setRows] = useState<any[]>([]);
   const [notes, setNotes] = useState<string[]>([]);
+  const [tab, setTab] = useState("new");
   const [busy, setBusy] = useState(false);
   const load = useCallback(() => {
     staff("los/dsa/applications").then(setRows, () => router.replace("/dsa"));
@@ -49,12 +51,15 @@ export default function Dashboard() {
   const ledger = rows.flatMap((a) => a.offers.filter((o: any) => o.status === "SELECTED_BY_USER").map((o: any) => ({ ...o, name: a.name })));
 
   return (
-    <section className="px-5 py-10">
+    <section className="px-5 py-6">
       <div className="mx-auto grid max-w-3xl gap-6 text-navy">
-        <div className="flex items-center justify-between">
-          <h1 className="m-0">Partner dashboard</h1>
-          <button type="button" className="button button-dark" onClick={() => signOut("/dsa/login")}>Sign out</button>
-        </div>
+        <SndTabNav label="Partner console" active={tab} onChange={setTab} tabs={[
+          { key: "new", label: "Submit New Lead" },
+          { key: "bulk", label: "Bulk CSV Upload" },
+          { key: "apps", label: "My Applications", count: rows.length },
+          { key: "ledger", label: "Commission Ledger", count: ledger.filter((o) => !o.paidAt).length },
+        ]} />
+        <div hidden={tab !== "new"}>
         <form onSubmit={single} className="grid gap-2">
           <h2>Submit a lead</h2>
           {["fullName", "mobile", "pan", "pincode", "amount"].map((k) => <input key={k} className={field} name={k} placeholder={k} required />)}
@@ -62,18 +67,21 @@ export default function Dashboard() {
           <label><input type="checkbox" name="agreed" required /> The borrower agreed to be contacted.</label>
           <button className="button button-dark" disabled={busy}>Send to borrower</button>
         </form>
+        </div>
+        <div hidden={tab !== "bulk"}>
         <label>Bulk CSV (fullName,mobile,pan,pincode,product,amount)
           <input type="file" accept=".csv" disabled={busy} onChange={(e) => { const f = e.target.files?.[0]; if (f) bulk(f); e.target.value = ""; }} />
         </label>
+        </div>
         <div role="status">{notes.map((n) => <p key={n} className="m-0">{n}</p>)}</div>
-        <div>
+        <div hidden={tab !== "apps"}>
           <h2>Lead status</h2>
           <p>A lead appears after the borrower verifies the link.</p>
           {rows.map((a) => (
             <p key={a.id}><strong>{a.name}</strong> {a.mobile} · {a.product} · {a.status}<br />{a.offers.map((o: any) => `${o.lender}: ${o.status}`).join("; ")}</p>
           ))}
         </div>
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto" hidden={tab !== "ledger"}>
           <h2>Commission ledger</h2>
           <table className="w-full text-left">
             <thead><tr><th>Borrower</th><th>Lender</th><th>Sanctioned (₹)</th><th>Rate %</th><th>Commission (₹)</th><th>Payout</th></tr></thead>

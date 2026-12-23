@@ -80,7 +80,7 @@ export class LeadController {
     };
     const app = await prisma.$transaction(async (tx) => {
       const user = await tx.user.upsert({ where: { mobile: lead.mobile }, update: {}, create: { mobile: lead.mobile, fullName: lead.fullName } });
-      const stored = await tx.borrowerProfile.upsert({ where: { userId: user.id }, update: data, create: { userId: user.id, ...data } });
+      const stored = await tx.borrowerProfile.upsert({ where: { panHash: data.panHash }, update: data, create: { userId: user.id, ...data } });
       const created = await tx.loanApplication.create({
         data: { profileId: stored.id, dsaId: saved.dsaId || null, product: lead.product, requestedAmount: lead.amount, status: "MATCHED", snapshot: data.canonical },
       });
