@@ -1,5 +1,11 @@
-"use client";
-import { redirect } from "next/navigation";
+﻿"use client";
+import { useEffect } from "react";
+import { useRouter } from "next/navigation";
+
 export default function Admin() {
-  redirect("/admin/cms");
+  const router = useRouter();
+  useEffect(() => {
+    router.replace("/admin/cms");
+  }, [router]);
+  return null;
 }
