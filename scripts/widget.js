@@ -28,20 +28,30 @@
     return s;
   };
 
-  const fullNameIn = mkInput("fullName", "Full Name (as per PAN)");
+  const CONSENT_TEXT = "I authorize SND Finserv to verify my KYC, soft credit bureau score, and share matched eligibility with partner lenders.";
+  const getDeviceId = () => {
+    let id = localStorage.getItem("snd_device_id");
+    if (!id) {
+      id = "web-" + Math.random().toString(36).slice(2) + Date.now().toString(36);
+      localStorage.setItem("snd_device_id", id);
+    }
+    return id;
+  };
+
+  const fullNameIn = mkInput("fullName", "Full Name (as per PAN)", { minLength: 3, maxLength: 80 });
   const mobileIn = mkInput("mobile", "10-digit Mobile Number", { maxLength: 10, pattern: "[6-9][0-9]{9}" });
   const panIn = mkInput("pan", "PAN Number (e.g. ABCDE1234F)", { maxLength: 10, style: fieldCss + ";text-transform:uppercase" });
-  const pincodeIn = mkInput("pincode", "6-digit PIN Code (e.g. 700114)", { maxLength: 6, pattern: "[0-9]{6}" });
-  const productSel = mkSelect("productType", [
+  const pincodeIn = mkInput("pincode", "6-digit PIN Code (e.g. 700114)", { maxLength: 6, pattern: "[1-9][0-9]{5}" });
+  const productSel = mkSelect("product", [
     ["PL", "Personal Loan (PL)"],
     ["UBL", "Unsecured Business Loan (UBL)"],
     ["LAP", "Loan Against Property (LAP)"],
   ]);
-  const amountIn = mkInput("requestedAmount", "Requested Loan Amount (\u20b9)", { type: "number", min: 50000, step: 10000, value: "500000" });
+  const amountIn = mkInput("amount", "Requested Loan Amount (\u20b9)", { type: "number", min: 10000, max: 100000000, step: 10000, value: "500000" });
 
   const consentLabel = el("label", "display:flex;align-items:flex-start;gap:8px;font-size:12px;color:#334155;cursor:pointer;margin-top:2px");
   const consentBox = Object.assign(el("input", "margin-top:3px"), { type: "checkbox", required: true });
-  consentLabel.append(consentBox, el("span", "", "I authorize SND Finserv to verify my KYC, soft credit bureau score, and share matched eligibility with partner lenders."));
+  consentLabel.append(consentBox, el("span", "", CONSENT_TEXT));
 
   const statusMsg = el("div", "display:none;padding:10px 12px;border-radius:8px;font-size:13px");
   const submitBtn = el("button", "margin-top:4px;padding:12px;border:0;border-radius:10px;background:#e9bd4c;color:#0b1727;font:700 15px sans-serif;cursor:pointer", "Get Instant Magic Link & OTP");
@@ -70,9 +80,14 @@
         mobile: mobileIn.value.trim(),
         pan: panIn.value.trim().toUpperCase(),
         pincode: pincodeIn.value.trim(),
-        productType: productSel.value,
-        requestedAmount: Number(amountIn.value),
-        consentAccepted: true,
+        product: productSel.value,
+        amount: Number(amountIn.value),
+        consent: {
+          accepted: true,
+          version: "1.0",
+          text: CONSENT_TEXT,
+          deviceId: getDeviceId(),
+        },
       };
       const r = await fetch("/api/v1/los/leads/initiate", {
         method: "POST",
@@ -80,7 +95,10 @@
         body: JSON.stringify(payload),
       });
       const data = await r.json().catch(() => ({}));
-      if (!r.ok) throw new Error(data.message || "Could not initiate application. Please check inputs.");
+      if (!r.ok) {
+        const msg = Array.isArray(data.message) ? data.message.join(", ") : data.message;
+        throw new Error(msg || "Could not initiate application. Please check inputs.");
+      }
 
       statusMsg.style.display = "block";
       statusMsg.style.background = "#ecfdf5";
