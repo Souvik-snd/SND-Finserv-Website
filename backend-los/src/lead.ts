@@ -1,3 +1,4 @@
+import { mockDebug } from "./debug";
 import { BadRequestException, Body, ConflictException, Controller, HttpException, Ip, Post, UnauthorizedException } from "@nestjs/common";
 import { ConsentPurpose, Prisma, ProductCode } from "@prisma/client";
 import { Type } from "class-transformer";
@@ -43,7 +44,7 @@ export async function createPendingLead(lead: LeadDto, ip: string, dsaId = "") {
   const key = `lead:${hmac(token)}`;
   await redis.multi().hset(key, { lead: encrypt(JSON.stringify(lead)), otp: hmac(token + otp), attempts: 0, ip, dsaId }).expire(key, dsaId ? 3600 : 600).exec();
   if (cfg.mock) console.log(`[MOCK SMS/WhatsApp] ${lead.mobile} OTP ${otp} link ${cfg.web}/apply/${token}`);
-  return { message: "Check your WhatsApp or SMS for the OTP and secure link." };
+  return { message: "Check your WhatsApp or SMS for the OTP and secure link.", ...mockDebug(otp, `${cfg.web}/apply/${token}`) };
 }
 
 @Controller("api/v1/los")

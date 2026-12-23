@@ -9,7 +9,7 @@ UUID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}
 sessions: dict[str, tuple[float, str]] = {}  # session -> (expiry, app id or "")
 
 
-async def track(client: httpx.AsyncClient, session: str, message: str) -> str | None:
+async def track(client: httpx.AsyncClient, session: str, message: str) -> str | dict | None:
     now = time.time()
     for k in [k for k, (expiry, _) in sessions.items() if expiry < now]:
         del sessions[k]
@@ -19,9 +19,12 @@ async def track(client: httpx.AsyncClient, session: str, message: str) -> str | 
     try:
         if found:
             app_id = found.group().lower()
-            (await client.post(f"{base}/otp", json={"appId": app_id})).raise_for_status()
+            sent = await client.post(f"{base}/otp", json={"appId": app_id})
+            sent.raise_for_status()
             sessions[session] = (now + 300, app_id)
-            return "If that application exists, an OTP has gone to its registered mobile. Enter the 6-digit OTP."
+            text = "If that application exists, an OTP has gone to its registered mobile. Enter the 6-digit OTP."
+            debug = sent.json().get("mockDebug")
+            return {"reply": text, "mockDebug": debug} if debug else text
         if state and state[1] and re.fullmatch(r"\s*\d{6}\s*", message):
             r = await client.post(f"{base}/verify", json={"appId": state[1], "otp": message.strip()})
             if r.status_code == 401:

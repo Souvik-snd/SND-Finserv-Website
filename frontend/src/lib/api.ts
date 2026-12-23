@@ -1,3 +1,5 @@
+import { announceMockDebug } from "./mockDebug";
+
 const LOS = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
 const AI = process.env.NEXT_PUBLIC_AI_URL ?? "http://localhost:8000";
 
@@ -9,7 +11,9 @@ async function request<T>(url: string, body?: unknown): Promise<T> {
     signal: AbortSignal.timeout(15000),
   });
   if (!res.ok) throw new Error(`Request failed (${res.status})`);
-  return res.json() as Promise<T>;
+  const data = await res.json();
+  announceMockDebug(data);
+  return data as T;
 }
 
 export const api = {

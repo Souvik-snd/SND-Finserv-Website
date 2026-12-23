@@ -1,4 +1,5 @@
-import { Body, CanActivate, Controller, ExecutionContext, ForbiddenException, HttpException, Injectable, Post, SetMetadata, UnauthorizedException } from "@nestjs/common";
+import { mockDebug } from "./debug";
+import { Body, CanActivate, Controller, ExecutionContext, ForbiddenException, Headers, HttpException, Injectable, Post, SetMetadata, UnauthorizedException } from "@nestjs/common";
 import { Reflector } from "@nestjs/core";
 import { Role } from "@prisma/client";
 import { Matches } from "class-validator";
@@ -35,12 +36,14 @@ export class AuthController {
     if (n === 1) await redis.expire(`rate:login:${mobile}`, 900);
     if (n > 3) throw new HttpException("Try again in 15 minutes", 429);
     const user = await prisma.user.findUnique({ where: { mobile } });
+    let debug = {};
     if (user?.isActive && user.role !== "BORROWER") {
       const otp = String(randomInt(100000, 1000000));
       await redis.multi().hset(`login:${mobile}`, { otp: hmac(mobile + otp), attempts: 0 }).expire(`login:${mobile}`, 300).exec();
       if (cfg.mock) console.log(`[MOCK SMS] ${mobile} login OTP ${otp}`);
+      debug = mockDebug(otp);
     }
-    return { message: "If this number is registered, an OTP has been sent." };
+    return { message: "If this number is registered, an OTP has been sent.", ...debug };
   }
 
   @Post("verify")
@@ -53,5 +56,12 @@ export class AuthController {
     const token = randomBytes(32).toString("hex");
     await redis.set(`sess:${hmac(token)}`, user.id, "EX", 8 * 3600);
     return { token, role: user.role };
+  }
+
+  @Post("logout")
+  async logout(@Headers("authorization") header = "") {
+    const token = /^Bearer ([a-f0-9]{64})$/.exec(header)?.[1];
+    if (token) await redis.del(`sess:${hmac(token)}`);
+    return { signedOut: true };
   }
 }

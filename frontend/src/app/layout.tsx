@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import MockOtpPopup from "../components/MockOtpPopup";
 import Shell from "../components/Shell";
 import "./globals.css";
 import "./site.css";
@@ -14,7 +15,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <script dangerouslySetInnerHTML={{ __html: theme }} />
         <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" />
       </head>
-      <body><Shell>{children}</Shell></body>
+      <body><Shell>{children}</Shell><MockOtpPopup /></body>
     </html>
   );
 }

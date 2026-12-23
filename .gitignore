@@ -12,12 +12,13 @@ __pycache__/
 *.pem
 *.key
 
-# Build & Logs
+# Build, Logs & Local Windows PM2 Config
 .next/
 dist/
 build/
 *.log
 *.bak
+ecosystem.windows.config.js
 
 # OS
 .DS_Store

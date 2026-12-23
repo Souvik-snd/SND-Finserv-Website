@@ -1,7 +1,7 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { field, staff } from "../../../lib/staff";
+import { field, signOut, staff } from "../../../lib/staff";
 
 const KEYS = ["fullName", "mobile", "pan", "pincode", "product", "amount"];
 const send = (row: Record<string, string>) =>
@@ -51,7 +51,10 @@ export default function Dashboard() {
   return (
     <section className="px-5 py-10">
       <div className="mx-auto grid max-w-3xl gap-6 text-navy">
-        <h1 className="m-0">Partner dashboard</h1>
+        <div className="flex items-center justify-between">
+          <h1 className="m-0">Partner dashboard</h1>
+          <button type="button" className="button button-dark" onClick={() => signOut("/dsa/login")}>Sign out</button>
+        </div>
         <form onSubmit={single} className="grid gap-2">
           <h2>Submit a lead</h2>
           {["fullName", "mobile", "pan", "pincode", "amount"].map((k) => <input key={k} className={field} name={k} placeholder={k} required />)}

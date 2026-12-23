@@ -12,7 +12,8 @@ export function useCms() {
         const current = loanProducts.find((p: any) => p.slug === item.slug);
         if (current) Object.assign(current, item);
       }
-      setVersion((v) => v + 1);
+      // Re-mount only when the CMS changed something, to avoid a visible jump.
+      if (data.company || data.loanProducts) setVersion((v) => v + 1);
     }).catch(() => undefined);
   }, []);
   return version;

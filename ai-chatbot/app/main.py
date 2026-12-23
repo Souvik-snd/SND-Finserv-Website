@@ -34,11 +34,13 @@ def health() -> dict[str, str]:
 
 
 @app.post("/api/v1/ai/chat")
-async def chat(body: Chat) -> dict[str, str]:
+async def chat(body: Chat) -> dict:
     if SENSITIVE.search(UUID.sub("", body.message)):
         return {"reply": WARNING}
     client = app.state.client
     reply = await track(client, body.sessionId, body.message)
+    if isinstance(reply, dict):
+        return reply
     if reply is None:
         reply = await answer(client, body.message)
         if unsafe_reply(reply):

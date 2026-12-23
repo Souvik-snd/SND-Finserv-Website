@@ -1,98 +1,55 @@
-﻿'use client';
+"use client";
+import Link from "next/link";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { field, signOut, staff } from "../../lib/staff";
 
-import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
-import React from 'react';
+/** Screen gate only. The API enforces roles on every admin request. */
+export default function AdminLayout({ children }: { children: ReactNode }) {
+  const [signedIn, setSignedIn] = useState(false);
+  const [sent, setSent] = useState(false);
+  const [note, setNote] = useState("");
+  useEffect(() => setSignedIn(!!sessionStorage.getItem("snd-staff")), []);
 
-const ADMIN_TABS = [
-  { href: '/admin/cms', label: 'Website Content' },
-  { href: '/admin/lenders', label: 'Lenders & Rules' },
-  { href: '/admin/applications', label: 'Applications' },
-  { href: '/admin/enquiries', label: 'Enquiries' },
-];
-
-export default function AdminLayout({ children }: { children: React.ReactNode }) {
-  const pathname = usePathname() || '';
-  const router = useRouter();
-
-  if (pathname === '/admin') {
-    return <div className="min-h-screen bg-slate-50">{children}</div>;
+  async function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const data = Object.fromEntries(new FormData(e.currentTarget));
+    try {
+      if (!sent) {
+        setNote((await staff("auth/otp", "POST", data)).message);
+        setSent(true);
+      } else {
+        sessionStorage.setItem("snd-staff", (await staff("auth/verify", "POST", data)).token);
+        setSignedIn(true);
+      }
+    } catch (err) {
+      setNote((err as Error).message);
+    }
   }
 
-  const handleSignOut = () => {
-    if (typeof window !== 'undefined') {
-      localStorage.removeItem('snd_admin_token');
-      localStorage.removeItem('token');
-      document.cookie = 'snd_admin_token=; Max-Age=0; path=/';
-    }
-    router.push('/admin');
-  };
-
   return (
-    <div className="min-h-screen bg-slate-100/80 text-slate-950">
-      {/* Hide public floating chat widgets inside Admin workspace */}
-      <style jsx global>{`
-        button[aria-label*="Ask SND"],
-        a[href*="wa.me"],
-        .snd-chat-widget,
-        .whatsapp-float {
-          display: none !important;
-        }
-      `}</style>
-
-      {/* Admin Sub-Navigation Bar */}
-      <div className="sticky top-0 z-30 border-b border-slate-200 bg-white shadow-sm">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <span className="mr-1 inline-flex items-center gap-1.5 rounded-md border border-emerald-300 bg-emerald-50 px-2.5 py-1 text-xs font-bold uppercase tracking-wider text-emerald-800">
-              <span className="h-2 w-2 rounded-full bg-emerald-500"></span>
-              Admin Console
-            </span>
-
-            <nav className="flex flex-wrap items-center gap-2" aria-label="Admin Navigation">
-              {ADMIN_TABS.map((tab) => {
-                const isActive =
-                  pathname === tab.href || pathname.startsWith(`${tab.href}/`);
-
-                return (
-                  <Link
-                    key={tab.href}
-                    href={tab.href}
-                    className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition-all duration-150 ${
-                      isActive
-                        ? 'bg-amber-400 text-slate-950 shadow-sm ring-2 ring-emerald-600'
-                        : 'border border-amber-300 bg-amber-300/80 text-slate-950 hover:bg-amber-400 hover:shadow-sm'
-                    }`}
-                  >
-                    {isActive && (
-                      <span
-                        className="h-2.5 w-2.5 rounded-full bg-emerald-600"
-                        aria-hidden="true"
-                      />
-                    )}
-                    {tab.label}
-                  </Link>
-                );
-              })}
+    <section className="section-pad">
+      <div className="container">
+        {signedIn ? (
+          <>
+            <nav className="mb-6 flex gap-4">
+              <Link href="/admin/cms">Website content</Link>
+              <Link href="/admin/lenders">Lenders and rules</Link>
+              <Link href="/admin/applications">Applications</Link>
+              <Link href="/admin/enquiries">Enquiries</Link>
+              <button type="button" onClick={() => signOut("/admin")}>Sign out</button>
             </nav>
-          </div>
-
-          <button
-            type="button"
-            onClick={handleSignOut}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-amber-400 bg-amber-400 px-4 py-2 text-sm font-semibold text-slate-950 shadow-sm transition-all duration-150 hover:border-red-600 hover:bg-red-600 hover:text-white active:scale-[0.99]"
-          >
-            Sign out
-          </button>
-        </div>
+            {children}
+          </>
+        ) : (
+          <form onSubmit={submit} className="grid max-w-sm gap-3">
+            <h1>Staff sign in</h1>
+            <input className={field} name="mobile" placeholder="Mobile number" required />
+            {sent && <input className={field} name="otp" placeholder="6-digit OTP" required />}
+            <button className="button button-dark">{sent ? "Sign in" : "Send OTP"}</button>
+            <p role="status">{note}</p>
+          </form>
+        )}
       </div>
-
-      {/* Main Admin Workspace Card Container */}
-      <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-        <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
-          {children}
-        </div>
-      </main>
-    </div>
+    </section>
   );
 }
