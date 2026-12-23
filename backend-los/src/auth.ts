@@ -19,6 +19,7 @@ export class AuthGuard implements CanActivate {
     const user = await prisma.user.findUnique({ where: { id: userId } });
     // Fails closed: a route with no @Roles is refused.
     if (!user?.isActive || !roles?.includes(user.role)) throw new ForbiddenException();
+    ctx.switchToHttp().getRequest().userId = user.id;
     return true;
   }
 }

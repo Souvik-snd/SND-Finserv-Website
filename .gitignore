@@ -17,6 +17,7 @@ __pycache__/
 dist/
 build/
 *.log
+*.bak
 
 # OS
 .DS_Store

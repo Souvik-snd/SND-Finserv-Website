@@ -1,60 +1,62 @@
-# SND FINSERV LOS
+# SND FINSERV platform
 
-`frontend/` Next.js (:3000), `backend-los/` NestJS (:4000), `ai-chatbot/` FastAPI (:8000).
+`legacy-site/` is your current build, unchanged. A widget script is added to its pages as they are served.
 
-## Status: not ready for real customers
-Not built: real SMS/WhatsApp/KYC/bureau/AA providers, `/apply` and `/offers` screens, DSA portal,
-`/admin/applications`, Digital Docket generator, contact enquiry endpoint, parts of the CMS.
-The code has not been installed, built or run by its author.
+**Not built yet:** stamped live analytics reports, banner and FAQ editing, real SMS/WhatsApp/KYC/AA/bureau providers.
 
-## Windows 10/11 setup (PowerShell)
-1. Install, then reopen PowerShell:
+## Windows 10/11 (PowerShell)
+    winget install OpenJS.NodeJS.LTS
+    winget install Python.Python.3.11
+    winget install PostgreSQL.PostgreSQL.16
+    winget install Memurai.MemuraiDeveloper
 
-       winget install OpenJS.NodeJS.LTS
-       winget install Python.Python.3.11
-       winget install PostgreSQL.PostgreSQL.16
-       winget install Memurai.MemuraiDeveloper
+Reopen PowerShell in the project folder. Skip any step you have already done.
 
-   Set the `postgres` password when the installer asks (or in pgAdmin). Memurai runs as a service on 6379.
-2. Create the database: `& "C:\Program Files\PostgreSQL\16\bin\createdb.exe" -U postgres snd_los`
-3. In the project folder:
+    & "C:\Program Files\PostgreSQL\16\bin\createdb.exe" -U postgres snd_los
+    copy backend-los\.env.example backend-los\.env
+    copy frontend\.env.example frontend\.env.local
 
-       npm install
-       copy backend-los\.env.example backend-los\.env
-       copy frontend\.env.example frontend\.env.local
+In `backend-los\.env` set `DATABASE_URL` (your postgres password) and a long `APP_SECRET`; keep `MOCK_MODE=true`.
 
-4. In `backend-los\.env` set `DATABASE_URL=postgresql://postgres:<password>@localhost:5432/snd_los`
-   and a long random `APP_SECRET`. Keep `MOCK_MODE=true`.
-5. Migrate, build and seed:
+    npm install
+    py -3.11 -m venv ai-chatbot\.venv
+    ai-chatbot\.venv\Scripts\python -m pip install -r ai-chatbot\requirements.txt
+    npm run db:migrate -w backend-los -- --name dsa_commission
+    npm run build -w backend-los
+    npm run seed -w backend-los
+    cd backend-los; node --env-file=.env dist/create-admin.js 9000000001 "Demo Admin"; cd ..   # seed already created demo DSA 9000000002
+    npm run dev
 
-       npm run db:migrate -w backend-los -- --name init
-       npm run build -w backend-los
-       npm run seed -w backend-los
-       cd backend-los
-       node --env-file=.env dist/create-admin.js 9000000001 "Demo Admin"
-       cd ..
+### Test
+- Site and widgets: http://localhost:3000
+- Borrower: http://localhost:3000/apply, PIN `700114`. Open the link printed in the terminal and enter its OTP.
+- Admin: http://localhost:3000/admin, mobile `9000000001`, OTP from the terminal. Contact enquiries are under Enquiries.
+- Chat: "Documents Required", or "track application" followed by the ID from the offers page address.
+- Docket: in Admin, open Applications, pick the lead and download the ZIP (run `npm install` first).
+- DSA: http://localhost:3000/dsa, mobile `9000000002`. Submit a lead with PIN `700114`, verify it from the printed link, select a lender, then set the commission in Admin, Applications.
+- Offers: opens automatically after verification.
+- More partners, in `backend-los`: `node --env-file=.env dist/create-dsa.js <mobile> "Name"`
 
-6. Start each in its own window:
+## GoDaddy Ubuntu 24.04 VPS
+**The API cannot run live yet.** With `MOCK_MODE=false` it stops at startup because no real providers exist, and
+`MOCK_MODE=true` sends no SMS. Use a staging domain with test data, and keep the live site as it is.
 
-       npm run dev:api
-       npm run dev:web
+    sudo apt update && sudo apt install -y git nginx postgresql redis-server python3-venv certbot python3-certbot-nginx
+    curl -fsSL https://deb.nodesource.com/setup_22.x | sudo bash - && sudo apt install -y nodejs && sudo npm i -g pm2
+    sudo -u postgres createuser -P snd && sudo -u postgres createdb -O snd snd_los
+    sudo git clone -b sp-prod <your-repository-url> /var/www/snd && sudo chown -R $USER /var/www/snd && cd /var/www/snd
 
-       cd ai-chatbot
-       py -3.11 -m venv .venv
-       .venv\Scripts\python -m pip install -r requirements.txt
-       copy .env.example .env
-       .venv\Scripts\python -m uvicorn app.main:app --port 8000 --env-file .env
+Ubuntu 24.04 provides Python 3.12. Commit `backend-los/prisma/migrations` from Windows first. Create
+`backend-los/.env` (with `MOCK_MODE=true` for staging), `frontend/.env.local` and `ai-chatbot/.env`, using your
+`https://` staging address for every origin and public URL.
 
-Admin sign-in: http://localhost:3000/admin with 9000000001. There is no password; the OTP prints in the API window.
+    npm install
+    python3 -m venv ai-chatbot/.venv && ai-chatbot/.venv/bin/pip install -r ai-chatbot/requirements.txt
+    (cd backend-los && npx prisma migrate deploy)   # MOCK_MODE=false stops the API at startup
+    npm run build -w backend-los && npm run seed -w backend-los && npm run build -w frontend
+    pm2 start ecosystem.config.js && pm2 save && pm2 startup
+    sudo cp deploy/nginx.conf /etc/nginx/sites-available/snd    # edit server_name to the staging domain
+    sudo ln -s /etc/nginx/sites-available/snd /etc/nginx/sites-enabled/
+    sudo nginx -t && sudo systemctl reload nginx && sudo certbot --nginx
 
-For an LLM, set `LLM_PROVIDER` (`gemini` or `openai`), `LLM_API_KEY` and `LLM_MODEL` (a current model name from the provider).
-Chat messages then go to that provider, so cover this in your privacy policy.
-
-## Test a lead
-Submit the home page form with PIN 700114. Copy the OTP and the token (end of the link) from the API window, then:
-
-    $body = @{token="<token>"; otp="<otp>"; acceptDataPullAndSharing=$true} | ConvertTo-Json
-    $r = Invoke-RestMethod http://localhost:4000/api/v1/los/apply/verify -Method Post -ContentType application/json -Body $body
-    "http://localhost:4000/api/v1/los/offers/$($r.appId)/stream?key=$($r.key)"
-
-Open the printed address to watch offers. Use `$r.appId` with "track application" in the chat.
+Before opening it, restrict the whole staging server to your own IP (`allow YOUR.IP; deny all;` inside `server`).

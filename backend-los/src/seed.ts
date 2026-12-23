@@ -2,6 +2,8 @@ import { IntegrationMode } from "@prisma/client";
 import { prisma } from "./db";
 
 async function seed() {
+  if (process.env.MOCK_MODE === "true")
+    await prisma.user.upsert({ where: { mobile: "9000000002" }, update: {}, create: { mobile: "9000000002", fullName: "Demo DSA", role: "DSA" } });
   const lenders: [string, string, IntegrationMode][] = [
     ["MOCK_FAST_BANK", "Mock Fast Bank", "DIRECT_API"],
     ["MOCK_SLOW_NBFC", "Mock Slow NBFC", "DIRECT_API"],

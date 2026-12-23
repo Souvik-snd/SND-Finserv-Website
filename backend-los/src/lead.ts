@@ -28,8 +28,23 @@ export class VerifyDto {
   @Matches(/^[a-f0-9]{48}$/) token!: string;
   @Matches(/^\d{6}$/) otp!: string;
   @Equals(true) acceptDataPullAndSharing!: boolean;
+  @IsString() @Length(8, 100) deviceId!: string;
 }
 const DATA_CONSENT = "I consent to KYC, a soft credit bureau check, bank statement retrieval through an Account Aggregator, GST data retrieval for business loans, and sharing the results with matched lenders.";
+
+export async function createPendingLead(lead: LeadDto, ip: string, dsaId = "") {
+  if (dsaId) {
+    const n = await redis.incr(`rate:m:${lead.mobile}`);
+    if (n === 1) await redis.expire(`rate:m:${lead.mobile}`, 900);
+    if (n > 3) throw new HttpException("This mobile was tried too often", 429);
+  }
+  const token = randomBytes(24).toString("hex");
+  const otp = String(randomInt(100000, 1000000));
+  const key = `lead:${hmac(token)}`;
+  await redis.multi().hset(key, { lead: encrypt(JSON.stringify(lead)), otp: hmac(token + otp), attempts: 0, ip, dsaId }).expire(key, dsaId ? 3600 : 600).exec();
+  if (cfg.mock) console.log(`[MOCK SMS/WhatsApp] ${lead.mobile} OTP ${otp} link ${cfg.web}/apply/${token}`);
+  return { message: "Check your WhatsApp or SMS for the OTP and secure link." };
+}
 
 @Controller("api/v1/los")
 export class LeadController {
@@ -40,12 +55,7 @@ export class LeadController {
       if (n === 1) await redis.expire(key, 900);
       if (n > limit) throw new HttpException("Too many requests. Try again in 15 minutes.", 429);
     }
-    const token = randomBytes(24).toString("hex");
-    const otp = String(randomInt(100000, 1000000));
-    const key = `lead:${hmac(token)}`;
-    await redis.multi().hset(key, { lead: encrypt(JSON.stringify(lead)), otp: hmac(token + otp), attempts: 0, ip }).expire(key, 600).exec();
-    console.log(`[MOCK SMS/WhatsApp] ${lead.mobile} OTP ${otp} link ${cfg.web}/apply/${token}`);
-    return { message: "Check your WhatsApp or SMS for the OTP and secure link." };
+    return createPendingLead(lead, ip);
   }
 
   @Post("apply/verify")
@@ -71,14 +81,15 @@ export class LeadController {
       const user = await tx.user.upsert({ where: { mobile: lead.mobile }, update: {}, create: { mobile: lead.mobile, fullName: lead.fullName } });
       const stored = await tx.borrowerProfile.upsert({ where: { userId: user.id }, update: data, create: { userId: user.id, ...data } });
       const created = await tx.loanApplication.create({
-        data: { profileId: stored.id, product: lead.product, requestedAmount: lead.amount, status: "MATCHED", snapshot: data.canonical },
+        data: { profileId: stored.id, dsaId: saved.dsaId || null, product: lead.product, requestedAmount: lead.amount, status: "MATCHED", snapshot: data.canonical },
       });
-      const base = { userId: user.id, applicationId: created.id, deviceId: lead.consent.deviceId, otpReference, otpVerifiedAt: now };
+      const base = { userId: user.id, applicationId: created.id, deviceId: body.deviceId, otpReference, otpVerifiedAt: now };
       const purposes: ConsentPurpose[] = ["KYC", "BUREAU_SOFT_PULL", "ACCOUNT_AGGREGATOR", "LENDER_SHARING"];
       if (lead.product === "UBL") purposes.push("GST");
       await tx.consentLog.createMany({
         data: [
-          { ...base, purpose: "COMMUNICATION" as const, consentVersion: lead.consent.version, consentHash: hmac(lead.consent.text), ipAddress: saved.ip },
+          // A partner cannot consent for the borrower.
+          ...(saved.dsaId ? [] : [{ ...base, purpose: "COMMUNICATION" as const, consentVersion: lead.consent.version, consentHash: hmac(lead.consent.text), ipAddress: saved.ip }]),
           ...purposes.map((purpose) => ({ ...base, purpose, consentVersion: "data-v1", consentHash: hmac(DATA_CONSENT), ipAddress: ip })),
         ],
       });

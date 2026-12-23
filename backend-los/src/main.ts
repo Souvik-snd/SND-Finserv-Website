@@ -6,12 +6,15 @@ import { AdminController, PublicCmsController } from "./admin";
 import { AuthController, AuthGuard } from "./auth";
 import { loadPincodes } from "./bre";
 import { cfg } from "./config";
+import { ApplicationsController } from "./applications";
+import { ContactController } from "./contact";
+import { CommissionController, DsaController } from "./dsa";
 import { LeadController } from "./lead";
 import { startWorker } from "./lenders";
 import { OffersController } from "./offers";
 import { StatusController } from "./status";
 
-@Module({ controllers: [LeadController, OffersController, AuthController, AdminController, PublicCmsController, StatusController], providers: [AuthGuard] })
+@Module({ controllers: [LeadController, OffersController, AuthController, AdminController, PublicCmsController, StatusController, ContactController, ApplicationsController, DsaController, CommissionController], providers: [AuthGuard] })
 class AppModule {}
 
 async function bootstrap() {

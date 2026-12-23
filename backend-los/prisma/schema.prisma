@@ -6,14 +6,62 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-enum Role { BORROWER DSA OPS SUPER_ADMIN }
-enum ProductCode { PL UBL LAP }
-enum ApplicationStatus { DRAFT LINK_SENT CONSENTED ENRICHED MATCHED SELECTED SUBMITTED DISBURSED REJECTED EXPIRED }
-enum ConsentPurpose { BUREAU_SOFT_PULL ACCOUNT_AGGREGATOR GST ITR KYC LENDER_SHARING COMMUNICATION }
-enum IntegrationMode { DIRECT_API PORTAL_RPA MANUAL_SFTP }
-enum OfferType { FIRM_API_OFFER INDICATIVE_BRE_MATCH }
-enum OfferStatus { QUEUED IN_PROGRESS OFFER_GENERATED REJECTED FAILED SELECTED_BY_USER EXPIRED }
-enum DocketStatus { PENDING GENERATED DELIVERED FAILED }
+enum Role {
+  BORROWER
+  DSA
+  OPS
+  SUPER_ADMIN
+}
+enum ProductCode {
+  PL
+  UBL
+  LAP
+}
+enum ApplicationStatus {
+  DRAFT
+  LINK_SENT
+  CONSENTED
+  ENRICHED
+  MATCHED
+  SELECTED
+  SUBMITTED
+  DISBURSED
+  REJECTED
+  EXPIRED
+}
+enum ConsentPurpose {
+  BUREAU_SOFT_PULL
+  ACCOUNT_AGGREGATOR
+  GST
+  ITR
+  KYC
+  LENDER_SHARING
+  COMMUNICATION
+}
+enum IntegrationMode {
+  DIRECT_API
+  PORTAL_RPA
+  MANUAL_SFTP
+}
+enum OfferType {
+  FIRM_API_OFFER
+  INDICATIVE_BRE_MATCH
+}
+enum OfferStatus {
+  QUEUED
+  IN_PROGRESS
+  OFFER_GENERATED
+  REJECTED
+  FAILED
+  SELECTED_BY_USER
+  EXPIRED
+}
+enum DocketStatus {
+  PENDING
+  GENERATED
+  DELIVERED
+  FAILED
+}
 
 model User {
   id           String            @id @default(uuid()) @db.Uuid
@@ -194,6 +242,9 @@ model ApplicationLenderOffer {
   tenureMonths     Int[]
   emiStartingAt    Decimal?        @db.Decimal(14, 2)
   nextActionUrl    String?
+  sanctionedAmount Decimal?        @db.Decimal(14, 2)
+  commissionPct    Decimal?        @db.Decimal(5, 2)
+  payoutPaidAt     DateTime?
   requestPayload   Json?           @db.JsonB
   responsePayload  Json?           @db.JsonB
   createdAt        DateTime        @default(now())
@@ -219,4 +270,16 @@ model DigitalDocket {
   createdAt     DateTime        @default(now())
 
   @@index([applicationId, lenderId])
+}
+
+model Enquiry {
+  id        String   @id @default(uuid()) @db.Uuid
+  name      String
+  phone     String
+  email     String?
+  loanType  String?
+  message   String?
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
 }
