@@ -7,10 +7,11 @@ datasource db {
 }
 
 enum Role {
-  BORROWER
-  DSA
+  ADMIN
   OPS
-  SUPER_ADMIN
+  DSA
+  MEMBER
+  CUSTOMER
 }
 enum ProductCode {
   PL
@@ -65,7 +66,7 @@ enum DocketStatus {
 
 model User {
   id           String            @id @default(uuid()) @db.Uuid
-  role         Role              @default(BORROWER)
+  role         Role              @default(CUSTOMER)
   mobile       String            @unique @db.VarChar(15)
   email        String?           @unique
   fullName     String
@@ -75,6 +76,16 @@ model User {
   profile      BorrowerProfile?  @relation("Borrower")
   sourced      LoanApplication[] @relation("Dsa")
   consents     ConsentLog[]
+  agentId      String?           @db.Uuid
+  agent        User?             @relation("AgentDownline", fields: [agentId], references: [id])
+  downline     User[]            @relation("AgentDownline")
+  teamId       String?           @db.Uuid
+  team         Team?             @relation("TeamMembers", fields: [teamId], references: [id])
+  isTeamLead   Boolean           @default(false)
+  referralCode String?           @unique
+  agentTeams   Team[]            @relation("AgentTeams")
+  agentApps    LoanApplication[] @relation("AgentApps")
+  memberApps   LoanApplication[] @relation("MemberApps")
 }
 
 model BorrowerProfile {
@@ -121,7 +132,16 @@ model LoanApplication {
   consents        ConsentLog[]
   offers          ApplicationLenderOffer[]
   dockets         DigitalDocket[]
+  agentId         String?                  @db.Uuid
+  agent           User?                    @relation("AgentApps", fields: [agentId], references: [id])
+  teamId          String?                  @db.Uuid
+  team            Team?                    @relation(fields: [teamId], references: [id])
+  memberId        String?                  @db.Uuid
+  member          User?                    @relation("MemberApps", fields: [memberId], references: [id])
 
+  @@index([agentId])
+  @@index([teamId])
+  @@index([memberId])
   @@index([status, product])
   @@index([dsaId])
 }
@@ -245,6 +265,7 @@ model ApplicationLenderOffer {
   sanctionedAmount Decimal?        @db.Decimal(14, 2)
   commissionPct    Decimal?        @db.Decimal(5, 2)
   payoutPaidAt     DateTime?
+  memberShareAmount Decimal?       @db.Decimal(14, 2)
   requestPayload   Json?           @db.JsonB
   responsePayload  Json?           @db.JsonB
   createdAt        DateTime        @default(now())
@@ -282,4 +303,16 @@ model Enquiry {
   createdAt DateTime @default(now())
 
   @@index([createdAt])
+}
+
+model Team {
+  id           String            @id @default(uuid()) @db.Uuid
+  name         String
+  code         String            @unique
+  agentId      String            @db.Uuid
+  agent        User              @relation("AgentTeams", fields: [agentId], references: [id])
+  isActive     Boolean           @default(true)
+  createdAt    DateTime          @default(now())
+  members      User[]            @relation("TeamMembers")
+  applications LoanApplication[]
 }

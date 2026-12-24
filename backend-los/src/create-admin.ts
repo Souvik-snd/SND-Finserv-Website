@@ -5,5 +5,5 @@ if (!/^[6-9]\d{9}$/.test(mobile ?? "") || !fullName) {
   console.error('Usage: node --env-file=.env dist/create-admin.js <mobile> "<name>"');
   process.exit(1);
 }
-prisma.user.upsert({ where: { mobile }, update: { role: "SUPER_ADMIN", isActive: true }, create: { mobile, fullName, role: "SUPER_ADMIN" } })
+prisma.user.upsert({ where: { mobile }, update: { role: "ADMIN", isActive: true }, create: { mobile, fullName, role: "ADMIN" } })
   .then(() => process.exit(0), (err) => { console.error(err); process.exit(1); });

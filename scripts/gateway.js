@@ -6,7 +6,7 @@ const path = require("path");
 const root = path.join(__dirname, "..", "legacy-site");
 const types = { ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".jpg": "image/jpeg", ".svg": "image/svg+xml", ".webp": "image/webp", ".ico": "image/x-icon" };
 const target = (url) =>
-  url.startsWith("/api/v1/ai/") ? 8000 : url.startsWith("/api/") ? 4000 : /^\/(apply|offers|dsa|admin|_next|__next)([/?_]|$)/.test(url) ? 3001 : 0;
+  url.startsWith("/api/v1/ai/") ? 8000 : url.startsWith("/api/") ? 4000 : /^\/(apply|offers|dsa|admin|portal|agent|member|customer|_next|__next)([/?_]|$)/.test(url) ? 3001 : 0;
 const options = (req, port) => ({ host: "127.0.0.1", port, path: req.url, method: req.method, headers: req.headers });
 
 const server = http.createServer((req, res) => {

@@ -23,6 +23,7 @@ export default function LeadForm() {
       localStorage.setItem("snd-device", deviceId);
       const res = await api.initiateLead({
         ...data,
+        referralCode: new URLSearchParams(window.location.search).get("ref") ?? localStorage.getItem("snd-ref") ?? undefined,
         amount: Number(data.amount),
         consent: { accepted: true, version: "lead-v1", text: CONSENT, deviceId },
       });

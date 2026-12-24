@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import InteractiveDataTable from "../../../components/ui/InteractiveDataTable";
 import { field, staff } from "../../../lib/staff";
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
@@ -31,7 +32,7 @@ export default function Applications() {
     e.preventDefault();
     const form = new FormData(e.currentTarget);
     if (form.has("commissionPct")) {
-      staff(`los/admin/commissions/${offerId}`, "PUT", { sanctionedAmount: Number(form.get("sanctionedAmount")), commissionPct: Number(form.get("commissionPct")), paid: form.has("paid") })
+      staff(`los/admin/commissions/${offerId}`, "PUT", { sanctionedAmount: Number(form.get("sanctionedAmount")), commissionPct: Number(form.get("commissionPct")), paid: form.has("paid"), ...(form.get("memberShareAmount") ? { memberShareAmount: Number(form.get("memberShareAmount")) } : {}) })
         .then((r) => setNote(r.saved ? "Commission saved" : "Not a partner lead"), fail);
       return;
     }
@@ -50,11 +51,14 @@ export default function Applications() {
         </select>
       </div>
       <p role="status">{note}</p>
-      {rows.map((r) => (
-        <button key={r.id} type="button" className="rounded-lg border border-solid border-line bg-white p-3 text-left" onClick={() => show(r.id)}>
-          {r.profile.user.fullName} · {r.profile.user.mobile} · {r.product} · ₹{Number(r.requestedAmount).toLocaleString("en-IN")} · {r.status}
-        </button>
-      ))}
+      <InteractiveDataTable rows={rows} rowKey={(r: any) => r.id} searchable={false} onRowClick={(r: any) => show(r.id)} columns={[
+        { header: "Borrower", value: (r: any) => r.profile.user.fullName },
+        { header: "Mobile", value: (r: any) => r.profile.user.mobile },
+        { header: "Product", value: (r: any) => r.product },
+        { header: "Amount (₹)", value: (r: any) => Number(r.requestedAmount), render: (r: any) => Number(r.requestedAmount).toLocaleString("en-IN") },
+        { header: "Status", value: (r: any) => r.status },
+        { header: "Created", value: (r: any) => r.createdAt, render: (r: any) => new Date(r.createdAt).toLocaleDateString("en-IN") },
+      ]} />
       {open && (
         <section className="grid gap-3 rounded-xl border border-solid border-line bg-white p-4 text-navy">
           <h2>{open.summary.applicantName} ({open.status})</h2>
@@ -69,6 +73,7 @@ export default function Applications() {
                 <>
                   <input className={field} name="sanctionedAmount" type="number" placeholder="Sanctioned amount" defaultValue={o.sanctionedAmount ?? ""} required />
                   <input className={field} name="commissionPct" type="number" step="0.01" placeholder="DSA commission %" defaultValue={o.commissionPct ?? ""} required />
+                  <input className={field} name="memberShareAmount" type="number" placeholder="Member share (₹)" defaultValue={o.memberShareAmount ?? ""} />
                   <label><input type="checkbox" name="paid" defaultChecked={!!o.payoutPaidAt} /> Commission paid</label>
                   <button className="button button-gold">Save commission (DSA leads only)</button>
                 </>

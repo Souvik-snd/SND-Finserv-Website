@@ -1,8 +1,8 @@
 import { mockDebug } from "./debug";
-import { BadRequestException, Body, ConflictException, Controller, HttpException, Ip, Post, UnauthorizedException } from "@nestjs/common";
+import { BadRequestException, Body, ConflictException, Controller, HttpException, Ip, Post, Query, UnauthorizedException } from "@nestjs/common";
 import { ConsentPurpose, Prisma, ProductCode } from "@prisma/client";
 import { Type } from "class-transformer";
-import { Equals, IsEnum, IsNumber, IsObject, IsString, Length, Matches, Max, Min, ValidateNested } from "class-validator";
+import { Equals, IsEnum, IsNumber, IsObject, IsOptional, IsString, Length, Matches, Max, Min, ValidateNested } from "class-validator";
 import { randomBytes, randomInt, randomUUID } from "crypto";
 import { eligibleLenders } from "./bre";
 import { cfg, decrypt, encrypt, hmac } from "./config";
@@ -17,6 +17,7 @@ class ConsentDto {
   @IsString() @Length(8, 100) deviceId!: string;
 }
 export class LeadDto {
+  @IsOptional() @Matches(/^[A-Z0-9-]{3,20}$/) referralCode?: string;
   @IsString() @Length(3, 80) fullName!: string;
   @Matches(/^[6-9]\d{9}$/) mobile!: string;
   @Matches(/^[A-Z]{5}\d{4}[A-Z]$/) pan!: string;
@@ -50,7 +51,8 @@ export async function createPendingLead(lead: LeadDto, ip: string, dsaId = "") {
 @Controller("api/v1/los")
 export class LeadController {
   @Post("leads/initiate")
-  async initiate(@Body() lead: LeadDto, @Ip() ip: string) {
+  async initiate(@Body() lead: LeadDto, @Ip() ip: string, @Query("ref") ref?: string) {
+    if (!lead.referralCode && /^[A-Z0-9-]{3,20}$/.test(ref ?? "")) lead.referralCode = ref;
     for (const [key, limit] of [[`rate:m:${lead.mobile}`, 3], [`rate:ip:${ip}`, 20]] as const) {
       const n = await redis.incr(key);
       if (n === 1) await redis.expire(key, 900);
@@ -78,11 +80,16 @@ export class LeadController {
       cibilScore: profile.cibil, monthlyNetIncome: profile.monthlyNetIncome, avgBankBalance: profile.avgBankBalance,
       foir: profile.foir, canonical: { ...profile } as Prisma.InputJsonObject,
     };
+    // A partner-submitted lead belongs to that partner. Otherwise the referral code decides.
+    const member = !saved.dsaId && lead.referralCode
+      ? await prisma.user.findFirst({ where: { referralCode: lead.referralCode, role: "MEMBER", isActive: true } })
+      : null;
+    const owner = { agentId: saved.dsaId || member?.agentId || null, teamId: member?.teamId ?? null, memberId: member?.id ?? null };
     const app = await prisma.$transaction(async (tx) => {
       const user = await tx.user.upsert({ where: { mobile: lead.mobile }, update: {}, create: { mobile: lead.mobile, fullName: lead.fullName } });
-      const stored = await tx.borrowerProfile.upsert({ where: { panHash: data.panHash }, update: data, create: { userId: user.id, ...data } });
+      const stored = await tx.borrowerProfile.upsert({ where: { userId: user.id }, update: data, create: { userId: user.id, ...data } });
       const created = await tx.loanApplication.create({
-        data: { profileId: stored.id, dsaId: saved.dsaId || null, product: lead.product, requestedAmount: lead.amount, status: "MATCHED", snapshot: data.canonical },
+        data: { profileId: stored.id, dsaId: saved.dsaId || null, ...owner, product: lead.product, requestedAmount: lead.amount, status: "MATCHED", snapshot: data.canonical },
       });
       const base = { userId: user.id, applicationId: created.id, deviceId: body.deviceId, otpReference, otpVerifiedAt: now };
       const purposes: ConsentPurpose[] = ["KYC", "BUREAU_SOFT_PULL", "ACCOUNT_AGGREGATOR", "LENDER_SHARING"];
@@ -90,7 +97,7 @@ export class LeadController {
       await tx.consentLog.createMany({
         data: [
           // A partner cannot consent for the borrower.
-          ...(saved.dsaId ? [] : [{ ...base, purpose: "COMMUNICATION" as const, consentVersion: lead.consent.version, consentHash: hmac(lead.consent.text), ipAddress: saved.ip }]),
+          ...(saved.dsaId || lead.consent.version === "partner-v1" ? [] : [{ ...base, purpose: "COMMUNICATION" as const, consentVersion: lead.consent.version, consentHash: hmac(lead.consent.text), ipAddress: saved.ip }]),
           ...purposes.map((purpose) => ({ ...base, purpose, consentVersion: "data-v1", consentHash: hmac(DATA_CONSENT), ipAddress: ip })),
         ],
       });

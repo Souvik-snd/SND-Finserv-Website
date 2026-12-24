@@ -1,9 +1,21 @@
 import { IntegrationMode } from "@prisma/client";
 import { prisma } from "./db";
 
+async function seedOrg() {
+  const person = (mobile: string, fullName: string, data: { role: "ADMIN" | "DSA" | "MEMBER"; agentId?: string; teamId?: string; referralCode?: string }) =>
+    prisma.user.upsert({ where: { mobile }, update: data, create: { mobile, fullName, ...data } });
+  await person("7384796445", "Master Admin", { role: "ADMIN" });
+  await person("9000000001", "Demo Admin", { role: "ADMIN" });
+  const agent = await person("9000000002", "Demo DSA", { role: "DSA" });
+  const team = await prisma.team.upsert({
+    where: { code: "KOL-NORTH" }, update: {},
+    create: { code: "KOL-NORTH", name: "Kolkata North Sales", agentId: agent.id },
+  });
+  await person("9000000003", "Demo Member", { role: "MEMBER", agentId: agent.id, teamId: team.id, referralCode: "SND-MEM01" });
+}
+
 async function seed() {
-  if (process.env.MOCK_MODE === "true")
-    await prisma.user.upsert({ where: { mobile: "9000000002" }, update: {}, create: { mobile: "9000000002", fullName: "Demo DSA", role: "DSA" } });
+  if (process.env.MOCK_MODE === "true") await seedOrg();
   const lenders: [string, string, IntegrationMode][] = [
     ["MOCK_FAST_BANK", "Mock Fast Bank", "DIRECT_API"],
     ["MOCK_SLOW_NBFC", "Mock Slow NBFC", "DIRECT_API"],

@@ -35,7 +35,7 @@ class CsvDto { @IsString() csv!: string; }
 
 @Controller("api/v1/admin")
 @UseGuards(AuthGuard)
-@Roles("SUPER_ADMIN")
+@Roles("ADMIN")
 export class AdminController {
   @Put("content/company")
   company(@Body() { value }: SettingDto) {
@@ -60,7 +60,7 @@ export class AdminController {
   }
 
   @Get("lenders")
-  @Roles("SUPER_ADMIN", "OPS")
+  @Roles("ADMIN", "OPS")
   lenders() {
     return prisma.lender.findMany({ orderBy: { displayName: "asc" }, include: { policies: { where: { isActive: true } } } });
   }
@@ -90,7 +90,7 @@ export class AdminController {
 
   /** Replaces the lender's whole serviceability list. */
   @Put("lenders/:id/pincodes")
-  @Roles("SUPER_ADMIN", "OPS")
+  @Roles("ADMIN", "OPS")
   async pincodes(@Param("id", ParseUUIDPipe) lenderId: string, @Body() { csv }: CsvDto) {
     const lines = csv.split(/\r?\n/).map((l) => l.trim()).filter((l) => l && !/^pincode/i.test(l));
     const data = lines.map((line, i) => {

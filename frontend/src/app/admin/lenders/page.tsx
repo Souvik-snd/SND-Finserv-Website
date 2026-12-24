@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import FileDrop from "../../../components/ui/FileDrop";
 import { field, staff } from "../../../lib/staff";
 
 const RULES = ["min_age", "max_age", "min_cibil", "min_vintage_months", "min_turnover", "max_foir", "indicative_multiplier", "indicative_roi"];
@@ -35,8 +36,10 @@ export default function Lenders() {
       </select>
       {lender && (
         <>
-          <button className="button button-gold" onClick={() => run(staff(`admin/lenders/${id}`, "PATCH", { isActive: !lender.isActive }))}>
-            {lender.isActive ? "Deactivate" : "Activate"} {lender.displayName}
+          <button type="button" role="switch" aria-checked={lender.isActive} onClick={() => run(staff(`admin/lenders/${id}`, "PATCH", { isActive: !lender.isActive }))}
+            className="flex cursor-pointer items-center gap-3 border-0 bg-transparent p-0 text-left font-bold text-navy">
+            <span className={`flex h-7 w-12 shrink-0 rounded-full p-1 ${lender.isActive ? "justify-end bg-emerald-600" : "justify-start bg-slate-300"}`}><span className="h-5 w-5 rounded-full bg-white" /></span>
+            {lender.displayName} is {lender.isActive ? "active" : "inactive"}
           </button>
           <select className={field} value={product} onChange={(e) => setProduct(e.target.value)}>
             {PRODUCTS.map((p) => <option key={p}>{p}</option>)}
@@ -50,13 +53,8 @@ export default function Lenders() {
             ))}
             <button className="button button-dark">Save {product} policy</button>
           </form>
-          <label>PIN code CSV (columns: pincode,product). Replaces this lender&apos;s list.
-            <input type="file" accept=".csv" onChange={async (e) => {
-              const file = e.target.files?.[0];
-              if (file) run(staff(`admin/lenders/${id}/pincodes`, "PUT", { csv: await file.text() }));
-              e.target.value = "";
-            }} />
-          </label>
+          <FileDrop label="PIN codes (columns: pincode,product). Replaces this lender's list."
+            onFile={async (file) => run(staff(`admin/lenders/${id}/pincodes`, "PUT", { csv: await file.text() }))} />
         </>
       )}
     </div>

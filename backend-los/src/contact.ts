@@ -24,7 +24,7 @@ export class ContactController {
 
   @Get("admin/enquiries")
   @UseGuards(AuthGuard)
-  @Roles("SUPER_ADMIN", "OPS")
+  @Roles("ADMIN", "OPS")
   list() {
     return prisma.enquiry.findMany({ orderBy: { createdAt: "desc" }, take: 200 });
   }

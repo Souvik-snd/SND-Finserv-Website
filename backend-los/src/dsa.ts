@@ -1,13 +1,16 @@
-import { Body, Controller, Get, Param, ParseUUIDPipe, Post, Put, Req, UseGuards } from "@nestjs/common";
-import { IsBoolean, IsNumber, Max, Min } from "class-validator";
+import { BadRequestException, Body, Controller, Get, Param, ParseUUIDPipe, Post, Put, Req, UseGuards } from "@nestjs/common";
+import { IsBoolean, IsNumber, IsOptional, Max, Min } from "class-validator";
 import { AuthGuard, Roles } from "./auth";
+import { User } from "@prisma/client";
 import { prisma } from "./db";
+import { scope } from "./scope";
 import { createPendingLead, LeadDto } from "./lead";
 
 class CommissionDto {
   @IsNumber() @Min(1) sanctionedAmount!: number;
   @IsNumber() @Min(0) @Max(10) commissionPct!: number;
   @IsBoolean() paid!: boolean;
+  @IsOptional() @IsNumber() @Min(0) memberShareAmount?: number;
 }
 
 @Controller("api/v1/los/dsa")
@@ -20,9 +23,9 @@ export class DsaController {
   }
 
   @Get("applications")
-  async applications(@Req() req: { userId: string }) {
+  async applications(@Req() req: { user: User }) {
     const rows = await prisma.loanApplication.findMany({
-      where: { dsaId: req.userId }, orderBy: { createdAt: "desc" }, take: 200,
+      where: scope(req.user), orderBy: { createdAt: "desc" }, take: 200,
       include: { profile: { include: { user: true } }, offers: { include: { lender: true } } },
     });
     return rows.map((a) => ({
@@ -37,12 +40,14 @@ export class DsaController {
 
 @Controller("api/v1/los/admin/commissions")
 @UseGuards(AuthGuard)
-@Roles("SUPER_ADMIN")
+@Roles("ADMIN")
 export class CommissionController {
   @Put(":offerId")
   async set(@Param("offerId", ParseUUIDPipe) id: string, @Body() { paid, ...data }: CommissionDto) {
+    if ((data.memberShareAmount ?? 0) > (data.sanctionedAmount * data.commissionPct) / 100)
+      throw new BadRequestException("Member share cannot exceed the commission");
     const { count } = await prisma.applicationLenderOffer.updateMany({
-      where: { id, status: "SELECTED_BY_USER", application: { dsaId: { not: null } } },
+      where: { id, status: "SELECTED_BY_USER", application: { OR: [{ dsaId: { not: null } }, { agentId: { not: null } }] } },
       data: { ...data, payoutPaidAt: paid ? new Date() : null },
     });
     return { saved: count === 1 };

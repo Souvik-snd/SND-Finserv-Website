@@ -50,7 +50,7 @@ const csv = (row: Record<string, unknown>) => {
 
 @Controller("api/v1/los/admin/applications")
 @UseGuards(AuthGuard)
-@Roles("SUPER_ADMIN", "OPS")
+@Roles("ADMIN", "OPS")
 export class ApplicationsController {
   @Get()
   list(@Query("q") q = "", @Query("status") status = "") {

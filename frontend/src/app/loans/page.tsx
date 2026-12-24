@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
-import SndTabNav from "../../components/SndTabNav";
+import SndTabNav from "../../components/ui/SndTabNav";
 import { loanProducts } from "../../site/shared";
 
 const SECURED = ["home-loan", "lap"];

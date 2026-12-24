@@ -1,14 +1,20 @@
 "use client";
-import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import SignOutButton from "../../components/SignOutButton";
-import SndTabNav from "../../components/SndTabNav";
-import { field, staff } from "../../lib/staff";
+import SndTabNav from "../../components/ui/SndTabNav";
+import OtpLogin from "../../components/OtpLogin";
+import { HOME } from "../../lib/roles";
+import { useRouter } from "next/navigation";
+import { staff } from "../../lib/staff";
 
 /** Screen gate only. The API enforces roles on every admin request. */
 export default function AdminLayout({ children }: { children: ReactNode }) {
   const [signedIn, setSignedIn] = useState(false);
-  const [sent, setSent] = useState(false);
-  const [note, setNote] = useState("");
+  const router = useRouter();
+  useEffect(() => {
+    const role = sessionStorage.getItem("snd-role");
+    if (signedIn && role && HOME[role] !== "/admin") router.replace(HOME[role]);
+  }, [signedIn, router]);
   const [pending, setPending] = useState(0);
   useEffect(() => {
     if (!signedIn) return;
@@ -20,22 +26,6 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   }, [signedIn]);
   useEffect(() => setSignedIn(!!sessionStorage.getItem("snd-staff")), []);
 
-  async function submit(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const data = Object.fromEntries(new FormData(e.currentTarget));
-    try {
-      if (!sent) {
-        setNote((await staff("auth/otp", "POST", data)).message);
-        setSent(true);
-      } else {
-        sessionStorage.setItem("snd-staff", (await staff("auth/verify", "POST", data)).token);
-        setSignedIn(true);
-      }
-    } catch (err) {
-      setNote((err as Error).message);
-    }
-  }
-
   return (
     <section className="section-pad">
       <div className="container">
@@ -43,6 +33,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
           <>
             <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
               <SndTabNav label="Admin console" tabs={[
+                { key: "org", label: "Agents, Teams & Members", href: "/admin/organization" },
                 { key: "cms", label: "Website Content", href: "/admin/cms" },
                 { key: "lenders", label: "Lenders & Rules", href: "/admin/lenders" },
                 { key: "applications", label: "Applications", href: "/admin/applications", count: pending },
@@ -53,13 +44,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
             {children}
           </>
         ) : (
-          <form onSubmit={submit} className="grid max-w-sm gap-3">
-            <h1>Staff sign in</h1>
-            <input className={field} name="mobile" placeholder="Mobile number" required />
-            {sent && <input className={field} name="otp" placeholder="6-digit OTP" required />}
-            <button className="button button-dark">{sent ? "Sign in" : "Send OTP"}</button>
-            <p role="status">{note}</p>
-          </form>
+          <OtpLogin title="Staff sign in" onSignedIn={(role) => (HOME[role] === "/admin" ? setSignedIn(true) : router.push(HOME[role]))} />
         )}
       </div>
     </section>

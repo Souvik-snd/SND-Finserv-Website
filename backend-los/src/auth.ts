@@ -20,7 +20,7 @@ export class AuthGuard implements CanActivate {
     const user = await prisma.user.findUnique({ where: { id: userId } });
     // Fails closed: a route with no @Roles is refused.
     if (!user?.isActive || !roles?.includes(user.role)) throw new ForbiddenException();
-    ctx.switchToHttp().getRequest().userId = user.id;
+    Object.assign(ctx.switchToHttp().getRequest(), { userId: user.id, user });
     return true;
   }
 }
@@ -37,7 +37,7 @@ export class AuthController {
     if (n > 3) throw new HttpException("Try again in 15 minutes", 429);
     const user = await prisma.user.findUnique({ where: { mobile } });
     let debug = {};
-    if (user?.isActive && user.role !== "BORROWER") {
+    if (user?.isActive) {
       const otp = String(randomInt(100000, 1000000));
       await redis.multi().hset(`login:${mobile}`, { otp: hmac(mobile + otp), attempts: 0 }).expire(`login:${mobile}`, 300).exec();
       if (cfg.mock) console.log(`[MOCK SMS] ${mobile} login OTP ${otp}`);
